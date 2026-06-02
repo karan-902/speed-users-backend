@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model address {
+  id               String              @id @default(uuid())
+  full_name        String
+  phone            BigInt
+  address_line     String
+  city             String
+  state            String
+  pincode          Int
+  country          String
+  user_id          String
+  users            users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  checkoutSessions checkout_sessions[]
+  orders           orders[]
+
+  @@index([user_id])
+}
+
+model categories {
+  id         String     @id @default(uuid())
+  name       String     @unique
+  created_at BigInt
+  updated_at BigInt
+  visibility Boolean?   @default(true)
+  products   products[]
+}
+
+model order_items {
+  id         String   @id @default(uuid())
+  order_id   String
+  product_id String
+  quantity   Int
+  price      Float
+  created_at BigInt
+  orders     orders   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  products   products @relation(fields: [product_id], references: [id])
+
+  @@index([order_id], map: "order_items_order_id_fkey")
+  @@index([product_id], map: "order_items_product_id_fkey")
+}
+
+model orders {
+  id                  String             @id @default(uuid())
+  user_id             String
+  total_amount        Float
+  status              orders_status      @default(PENDING)
+  address_id          String
+  payment_method      String?
+  paid_at             BigInt?
+  created_at          BigInt
+  updated_at          BigInt
+  checkout_session_id String?
+  payment_status      payment_status     @default(FAILED)
+  order_items         order_items[]
+  address             address            @relation(fields: [address_id], references: [id])
+  checkout_session    checkout_sessions? @relation(fields: [checkout_session_id], references: [id])
+  users               users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([created_at])
+  @@index([payment_status])
+  @@index([address_id], map: "orders_address_id_fkey")
+  @@index([user_id], map: "orders_user_id_fkey")
+  @@index([checkout_session_id], map: "orders_checkout_session_id_fkey")
+}
+
+model checkout_sessions {
+  id                String                             @id @default(uuid())
+  user_id           String
+  total_amount      Float
+  discount_amount   Float?                             @default(0)
+  final_amount      Float
+  currency          String                             @default("INR")
+  address_id        String?
+  payment_method    payment_method                     @default(CARD)
+  payment_status    payment_status                     @default(PENDING)
+  session_status    checkout_session_status?           @default(ACTIVE)
+  payment_intent_id String?
+  expires_at        BigInt
+  created_at        BigInt
+  updated_at        BigInt
+  address_snapshot  checkout_session_address_snapshot?
+  items             checkout_session_items[]
+  address           address?                           @relation(fields: [address_id], references: [id])
+  users             users                              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  orders            orders[]
+
+  @@index([user_id])
+  @@index([session_status])
+  @@index([expires_at])
+  @@index([address_id], map: "checkout_sessions_address_id_fkey")
+}
+
+model checkout_session_address_snapshot {
+  id                  String            @id @default(uuid())
+  checkout_session_id String            @unique
+  full_name           String
+  phone               BigInt
+  address_line        String
+  city                String
+  state               String
+  pincode             Int
+  country             String
+  checkout_session    checkout_sessions @relation(fields: [checkout_session_id], references: [id], onDelete: Cascade)
+}
+
+model checkout_session_items {
+  id                  String            @id @default(uuid())
+  checkout_session_id String
+  product_id          String
+  name                String
+  price               Float
+  quantity            Int
+  checkout_session    checkout_sessions @relation(fields: [checkout_session_id], references: [id], onDelete: Cascade)
+
+  @@index([checkout_session_id])
+}
+
+model product_images {
+  id         String   @id @default(uuid())
+  url        String
+  product_id String
+  public_id  String   @db.VarChar(255)
+  products   products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id], map: "product_images_product_id_fkey")
+}
+
+model products {
+  id               String            @id @default(uuid())
+  name             String
+  description      String?           @db.LongText
+  price            Float
+  stock            Int               @default(0)
+  category_id      String
+  created_at       BigInt
+  updated_at       BigInt
+  spotlight        Boolean?          @default(false)
+  visibility       Boolean?          @default(true)
+  cartItems        cart_items[]
+  order_items      order_items[]
+  product_images   product_images[]
+  categories       categories        @relation(fields: [category_id], references: [id])
+  thumbnail_images thumbnail_images?
+
+  @@index([category_id])
+}
+
+model sessions {
+  session_id    String           @id @default(uuid())
+  user_id       String
+  refresh_token String           @db.Text
+  user_agent    String?
+  ip_address    String?
+  device_name   String?
+  is_revoked    Boolean          @default(false)
+  created_at    BigInt
+  updated_at    BigInt
+  status        sessions_status? @default(active)
+  expires_at    BigInt
+  users         users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+model thumbnail_images {
+  id         String   @id @default(uuid())
+  url        String
+  product_id String   @unique
+  public_id  String
+  products   products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+}
+
+model users {
+  id               String              @id @default(uuid())
+  avatar           String?
+  email            String              @unique
+  password         String
+  role             users_role          @default(USER)
+  phone            BigInt?
+  is_active        Boolean             @default(true)
+  created_at       BigInt
+  updated_at       BigInt
+  first_name       String              @db.VarChar(255)
+  last_name        String              @db.VarChar(255)
+  refresh_token    String?             @db.Text
+  address          address[]
+  cart_items       cart_items[]
+  checkoutSessions checkout_sessions[]
+  orders           orders[]
+  sessions         sessions[]
+}
+
+model cart_items {
+  id         String   @id @default(uuid())
+  product_id String
+  user_id    String
+  created_at BigInt
+  updated_at BigInt
+  quantity   Int
+  products   products @relation(fields: [product_id], references: [id])
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, map: "cart_user_id_fkey")
+
+  @@index([product_id, user_id])
+  @@index([user_id], map: "cart_user_id_fkey")
+}
+
+enum orders_status {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum payment_status {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum payment_method {
+  CARD
+}
+
+enum users_role {
+  ADMIN
+  USER
+}
+
+enum sessions_status {
+  active
+  inactive
+  expired
+}
+
+enum checkout_session_status {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}

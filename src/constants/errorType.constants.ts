@@ -1,0 +1,10 @@
+export const OK = 200;
+export const NOT_FOUND = 404;
+export const BAD_REQUEST = 400;
+export const NOT_AUTHORIZED = 401;
+export const BAD_CONFLICT = 409;
+export const SERVER_ERROR = 500;
+export const SESSION_EXPIRED = "Session Expired";
+export const SESSION_EXPIRED_TYPE = "token_expired";
+export const INVALID_ACCESS_TOKEN = "Invalid Access Token";
+export const INVALID_TOKEN = "invalid_token";
